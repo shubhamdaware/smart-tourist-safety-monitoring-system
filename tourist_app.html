@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TOURIST SAFETY SHIELD &bull; JSPM Smart Travel</title>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --bg-dark: #0a0f1d;
+    --card-bg: #141c2e;
+    --card-border: #23314f;
+    --primary: #3b82f6;
+    --danger: #ef4444;
+    --caution: #f59e0b;
+    --safe: #10b981;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #030712; color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; }
+
+  /* Mobile Device Frame */
+  #app-container {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* App Header */
+  header {
+    background: #0f172a;
+    border-bottom: 1px solid var(--card-border);
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-brand { display: flex; align-items: center; gap: 8px; }
+  .shield-icon { font-size: 18px; }
+  .app-name { font-size: 14px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+  .lang-select {
+    background: #1e293b;
+    color: var(--text-main);
+    border: 1px solid var(--card-border);
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Navigation Tabs */
+  .tab-nav {
+    display: flex;
+    background: #0f172a;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: #131e36;
+  }
+
+  /* Screens */
+  .screen { display: none; padding: 14px; flex-direction: column; gap: 12px; }
+  .screen.active { display: flex; }
+
+  /* Card Component */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Safety Gauge Circular Display */
+  .gauge-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+  }
+  .score-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 8px solid var(--safe);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+    transition: 0.4s;
+    background: #091224;
+  }
+  .score-number { font-size: 38px; font-weight: 900; line-height: 1; }
+  .score-label { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; }
+  .status-badge {
+    margin-top: 10px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    background: #064e3b;
+    color: #6ee7b7;
+    border: 1px solid var(--safe);
+  }
+
+  /* Telemetry info row */
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    padding: 4px 0;
+    border-bottom: 1px solid #1c2740;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--text-muted); }
+  .info-val { font-weight: 700; color: #f8fafc; }
+
+  /* Map preview */
+  #mini-map {
+    height: 230px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--card-border);
+    position: relative;
+  }
+  .map-btn-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .btn-map-action {
+    flex: 1;
+    background: #1e293b;
+    border: 1px solid var(--card-border);
+    color: #e2e8f0;
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.2s;
+  }
+  .btn-map-action:hover { background: #334155; }
+  .btn-map-action.active { background: #059669; border-color: #10b981; color: #fff; }
+
+  /* Giant Panic Button */
+  .panic-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    gap: 10px;
+  }
+  .btn-panic {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ef4444 0%, #b91c1c 80%, #7f1d1d 100%);
+    border: 6px solid #fca5a5;
+    box-shadow: 0 0 35px rgba(239, 68, 68, 0.6);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.15s;
+    user-select: none;
+    outline: none;
+  }
+  .btn-panic:active {
+    transform: scale(0.94);
+    box-shadow: 0 0 50px rgba(239, 68, 68, 0.9);
+  }
+  .panic-icon { font-size: 42px; margin-bottom: 4px; }
+  .panic-text { font-size: 18px; font-weight: 900; letter-spacing: 1px; }
+
+  /* Form Elements */
+  input, select {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--card-border);
+    color: #fff;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .btn-submit {
+    width: 100%;
+    background: var(--primary);
+    color: #fff;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-submit:hover { background: #2563eb; }
+
+  /* Digital Pass Badge */
+  .qr-badge {
+    background: #090e1d;
+    border: 1px dashed var(--primary);
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .qr-code-placeholder {
+    width: 110px;
+    height: 110px;
+    background: #ffffff;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Countdown Abort Overlay */
+  #abort-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(185, 28, 28, 0.92);
+    backdrop-filter: blur(5px);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .countdown-num { font-size: 64px; font-weight: 900; color: #fff; }
+  .btn-abort {
+    margin-top: 20px;
+    background: #fff;
+    color: #dc2626;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 12px 30px;
+    border-radius: 30px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+</style>
+</head>
+<body>
+
+<div id="app-container">
+  <!-- Top App Header -->
+  <header>
+    <div class="header-brand">
+      <span class="shield-icon">🛡️</span>
+      <div>
+        <div class="app-name">TOURIST SAFETY SHIELD</div>
+        <div style="font-size: 9px; color: var(--text-muted);">JSPM University &bull; Phase-II</div>
+      </div>
+    </div>
+    <select id="lang-picker" class="lang-select" onchange="changeLanguage()">
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+      <option value="mr">मराठी</option>
+    </select>
+  </header>
+
+  <!-- Navigation Bar -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('screen-dashboard')">📊 Status</button>
+    <button class="tab-btn" onclick="switchTab('screen-sos')">🚨 SOS Panic</button>
+    <button class="tab-btn" onclick="switchTab('screen-id')">🪪 Digital ID</button>
+    <button class="tab-btn" onclick="switchTab('screen-simulate')">🎮 Simulator</button>
+  </nav>
+
+  <!-- ================= SCREEN 1: STATUS DASHBOARD ================= -->
+  <div id="screen-dashboard" class="screen active">
+    <!-- Safety Gauge Card -->
+    <div class="card">
+      <div class="card-title">
+        <span id="txt-safety-score">Dynamic Safety Score</span>
+        <span id="polling-badge" style="color: #60a5fa; font-size: 9px;">Adaptive: 60s</span>
+      </div>
+
+      <div class="gauge-container">
+        <div id="gauge-circle" class="score-circle">
+          <div id="score-val" class="score-number" style="color: var(--safe);">98</div>
+          <div class="score-label">Points (1-100)</div>
+        </div>
+        <div id="status-badge" class="status-badge">Safe Trail Area</div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <div class="info-row">
+          <span class="info-label">Current GPS:</span>
+          <span id="gps-val" class="info-val">18.36200, 73.75000</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Nearest Danger:</span>
+          <span id="hazard-dist-val" class="info-val">0.82 km (Sinhagad Cliff)</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Battery Optimization:</span>
+          <span class="info-val" style="color: #34d399;">Active (Saved 65%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini Trail Map Preview -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Geo-Fence Radar &amp; GPS</span>
+        <span id="restricted-badge-app" style="color: #f87171; font-size: 9px; font-weight: bold;">Tap map to move</span>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input type="text" id="app-loc-search" placeholder="🔍 Search place to move (e.g. Lonavala, Pune, Goa)..." style="margin-bottom:0; flex:1; padding:7px 9px; font-size:11px;" onkeydown="if(event.key==='Enter') searchLocationApp()" />
+        <button type="button" class="btn-submit" style="width:auto; padding:0 12px; font-size:11px;" onclick="searchLocationApp()">Go</button>
+      </div>
+      <div id="mini-map"></div>
+      <div class="map-btn-bar">
+        <button id="btn-device-gps" class="btn-map-action" onclick="toggleDeviceGpsTracking()">🛰️ GPS</button>
+        <button id="btn-satellite-app" class="btn-map-action" onclick="toggleSatelliteViewApp()">🛰️ Satellite</button>
+        <button class="btn-map-action" onclick="miniMap.setView([18.3680, 73.7580], 15)">🏰 Fort</button>
+        <button class="btn-map-action" style="color: #fca5a5;" onclick="focusRestrictedZones()">🛑 Restricted</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;">
+        <span style="font-size: 9px; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 4px; cursor: pointer;" onclick="jumpToDestApp(18.3680, 73.7580, 'Sinhagad Fort')">🏰 Sinhagad</span>
+        <span style="font-size: 9px; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 4px; cursor: pointer;" onclick="jumpToDestApp(18.7305, 73.3712, 'Lonavala (Tiger Point)')">⛰️ Lonavala</span>
+        <span style="font-size: 9px; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 4px; cursor: pointer;" onclick="jumpToDestApp(17.9237, 73.6586, 'Mahabaleshwar')">🍓 Mahabaleshwar</span>
+        <span style="font-size: 9px; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 4px; cursor: pointer;" onclick="jumpToDestApp(18.9866, 73.2677, 'Matheran')">🌲 Matheran</span>
+        <span style="font-size: 9px; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 4px; cursor: pointer;" onclick="jumpToDestApp(15.5527, 73.7523, 'Goa Beach')">🏖️ Goa</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 2: SOS PANIC BUTTON ================= -->
+  <div id="screen-sos" class="screen">
+    <div class="card" style="text-align: center;">
+      <div class="card-title" style="justify-content: center; color: #f87171;">
+        <span id="txt-sos-header">Emergency Distress Center</span>
+      </div>
+      <p id="txt-sos-sub" style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+        Tap the red button below or shake your device vigorously to broadcast an immediate emergency SOS to Haveli Police &amp; Rural Trauma Ambulance.
+      </p>
+
+      <div class="panic-container">
+        <button class="btn-panic" onclick="startSOSCountdown()">
+          <div class="panic-icon">🚨</div>
+          <div class="panic-text">PANIC SOS</div>
+          <span style="font-size: 9px; opacity: 0.8; margin-top: 2px;">One-Tap Emergency</span>
+        </button>
+      </div>
+
+      <div style="background: #090e1d; padding: 10px; border-radius: 6px; font-size: 11px; text-align: left; border: 1px solid #1c2740;">
+        <div style="color: #60a5fa; font-weight: 700; margin-bottom: 4px;">📡 Automatic First Responder Dispatch:</div>
+        <div>&bull; Nearest Police: <strong>Haveli Police Station</strong> (1.2 km)</div>
+        <div>&bull; Nearest Medical: <strong>Sinhagad Trauma Care &amp; Ambulance Hub</strong></div>
+        <div>&bull; Latency Guarantee: <strong>&lt; 3.0 Seconds via WebSockets</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 3: BLOCKCHAIN DIGITAL ID ================= -->
+  <div id="screen-id" class="screen">
+    <!-- Active ID Pass Card (Shown at TOP immediately after minting) -->
+    <div class="card" id="active-pass-card" style="display: none; border: 1.5px solid #3b82f6;">
+      <div class="card-title">
+        <span>🪪 Verified Digital Tourist Pass QR</span>
+        <span style="color: #a78bfa; font-size: 9px;">Polygon Amoy</span>
+      </div>
+      <div class="qr-badge">
+        <div class="qr-code-placeholder" id="qr-pass-box" style="width: 148px; height: 148px;">
+          <img id="qr-pass-img" src="" width="136" height="136" alt="Digital Tourist Pass QR" style="display:block;" />
+        </div>
+        <div id="pass-name" style="font-weight: 800; font-size: 13px; color: #fff;">Prasad Chandgude</div>
+        <div id="pass-token" style="font-size: 11px; font-weight: 700; color: #60a5fa;">TID-213928</div>
+        <div id="pass-tx" style="font-size: 9px; color: var(--text-muted); word-break: break-all;">TX: 0x3410cf6e...</div>
+        <div style="font-size: 10px; color: #34d399; font-weight: 700;">DPDP Act Zero-Knowledge Verified &bull; Show to Police</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Register &amp; Mint Polygon ID</div>
+      <input type="text" id="reg-name" placeholder="Full Legal Name" value="Prasad Chandgude" />
+      <input type="text" id="reg-doc" placeholder="Aadhaar / Passport Number" value="9876-5432-1098" />
+      <input type="text" id="reg-contact" placeholder="Emergency Contact (+91)" value="+91-9876543210" />
+      <input type="text" id="reg-vitals" placeholder="Medical Vitals (Blood Group, Allergies)" value="Blood Group: O+ Positive" />
+      <button class="btn-submit" onclick="registerTouristPass()">Mint Blockchain Tourist ID &amp; Show QR</button>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 4: SIMULATION CONTROLS ================= -->
+  <div id="screen-simulate" class="screen">
+    <div class="card">
+      <div class="card-title">Simulation Controls for Review</div>
+      <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+        Simulate moving the tourist's phone into different Sinhagad Fort zones to test adaptive polling and safety scoring:
+      </p>
+      <button class="btn-submit" style="background: #059669; margin-bottom: 6px;" onclick="simMove('SAFE')">
+        🟢 Move to Safe Trail Base (Score: 98)
+      </button>
+      <button class="btn-submit" style="background: #d97706; margin-bottom: 6px;" onclick="simMove('CAUTION')">
+        🟡 Move to 500m Caution Buffer (Score: 72)
+      </button>
+      <button class="btn-submit" style="background: #dc2626; margin-bottom: 6px;" onclick="simMove('DANGER')">
+        🔴 Move into Red Cliff Hazard (Breach Alert)
+      </button>
+      <button class="btn-submit" style="background: #991b1b; border: 1px solid #ef4444; margin-bottom: 6px;" onclick="simMove('RESTRICTED_BREACH')">
+        🛑 4. Simulate Pinpoint 500M Breach
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Abort SOS Countdown Modal -->
+<div id="abort-overlay">
+  <div style="font-size: 16px; font-weight: 800; color: #fef08a;">⚠️ EMERGENCY SOS ESCALATING!</div>
+  <div id="countdown-display" class="countdown-num">5</div>
+  <div style="font-size: 12px; color: #fff; max-width: 280px; margin-top: 4px;">
+    Broadcasting live coordinates to Police Command Console in seconds. Tap below to cancel false alarm.
+  </div>
+  <button class="btn-abort" onclick="abortSOS()">CANCEL FALSE ALARM</button>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  let currentTokenId = "TID-213928";
+  let activeLat = 18.3620;
+  let activeLng = 73.7500;
+  let miniMap = null;
+  let touristMarker = null;
+
+  // Translations
+  const translations = {
+    en: {
+      scoreTitle: "Dynamic Safety Score",
+      safe: "Safe Trail Area",
+      caution: "Caution Buffer",
+      danger: "HAZARD BREACH!",
+      sosHeader: "Emergency Distress Center",
+      sosSub: "Tap the red button below or shake your device vigorously to broadcast an immediate emergency SOS to Haveli Police & Rural Trauma Ambulance."
+    },
+    hi: {
+      scoreTitle: "सुरक्षा स्कोर",
+      safe: "सुरक्षित क्षेत्र",
+      caution: "सावधानी क्षेत्र",
+      danger: "खतरा क्षेत्र उल्लंघन!",
+      sosHeader: "आपातकालीन सहायता केंद्र",
+      sosSub: "हवेली पुलिस और एम्बुलेंस को तत्काल आपातकालीन अलर्ट भेजने के लिए लाल बटन दबाएं।"
+    },
+    mr: {
+      scoreTitle: "सुरक्षा गुण",
+      safe: "सुरक्षित परिसर",
+      caution: "दक्षता क्षेत्र",
+      danger: "धोकादायक क्षेत्र उल्लंघन!",
+      sosHeader: "तातडीचे मदत केंद्र",
+      sosSub: "हवेली पोलीस आणि रुग्णवाहिकेला तात्काळ मदतीसाठी लाल बटण दाबा किंवा फोन हलवा."
+    }
+  };
+
+  function changeLanguage() {
+    const lang = document.getElementById('lang-picker').value;
+    const t = translations[lang] || translations.en;
+    document.getElementById('txt-safety-score').innerText = t.scoreTitle;
+    document.getElementById('txt-sos-header').innerText = t.sosHeader;
+    document.getElementById('txt-sos-sub').innerText = t.sosSub;
+  }
+
+  function switchTab(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    if (screenId === 'screen-dashboard' && miniMap) {
+      setTimeout(() => miniMap.invalidateSize(), 200);
+    }
+  }
+
+  // Base Layers for Tourist Map
+  let streetLayerApp = null;
+  let satelliteLayerApp = null;
+  let isSatelliteAppActive = false;
+
+  // Initialize Mini Map
+  function initMiniMap() {
+    streetLayerApp = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
+    satelliteLayerApp = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri World Imagery'
+    });
+
+    miniMap = L.map('mini-map', { 
+      zoomControl: false,
+      layers: [streetLayerApp]
+    }).setView([18.3670, 73.7565], 14);
+
+    // Hazard Red Zone (Sinhagad Cliff)
+    L.polygon([
+      [18.3660, 73.7540],
+      [18.3690, 73.7545],
+      [18.3685, 73.7595],
+      [18.3655, 73.7590]
+    ], { color: '#ef4444', fillColor: '#b91c1c', fillOpacity: 0.5 }).addTo(miniMap);
+
+    // Caution Buffer
+    L.circle([18.3670, 73.7565], { radius: 600, color: '#f59e0b', dashArray: '4,4', fillOpacity: 0.15 }).addTo(miniMap);
+
+    // Tourist pin
+    touristMarker = L.circleMarker([activeLat, activeLng], {
+      radius: 7, color: '#10b981', fillColor: '#34d399', fillOpacity: 1
+    }).addTo(miniMap);
+
+    // Click ANYWHERE on map to move tourist coordinates
+    miniMap.on('click', (e) => {
+      const lat = e.latlng.lat;
+      const lng = e.latlng.lng;
+      sendTelemetry(lat, lng, 3.5, 5.0);
+      L.popup()
+        .setLatLng(e.latlng)
+        .setContent(`<div style="font-size:11px; font-weight:bold; color:#10b981;">📍 Moved Tourist to: ${lat.toFixed(4)}, ${lng.toFixed(4)}</div>`)
+        .openOn(miniMap);
+    });
+  }
+
+  function jumpToDestApp(lat, lng, name) {
+    miniMap.flyTo([lat, lng], 14);
+    sendTelemetry(lat, lng, 3.5, 5.0);
+  }
+
+  async function searchLocationApp() {
+    const q = (document.getElementById('app-loc-search')?.value || '').trim();
+    if (!q) return;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+      if (data && data.length > 0) {
+        const lat = parseFloat(data[0].lat);
+        const lng = parseFloat(data[0].lon);
+        jumpToDestApp(lat, lng, data[0].display_name.split(',')[0]);
+      } else {
+        alert(`Location "${q}" not found. Try another city or tap directly on the map.`);
+      }
+    } catch (e) {
+      alert('Search unavailable. Tap directly on the map or pick a quick destination below.');
+    }
+  }
+
+  function toggleSatelliteViewApp() {
+    isSatelliteAppActive = !isSatelliteAppActive;
+    const btn = document.getElementById('btn-satellite-app');
+    if (isSatelliteAppActive) {
+      miniMap.removeLayer(streetLayerApp);
+      miniMap.addLayer(satelliteLayerApp);
+      if (btn) {
+        btn.classList.add('active');
+        btn.innerHTML = '🗺️ Street';
+      }
+    } else {
+      miniMap.removeLayer(satelliteLayerApp);
+      miniMap.addLayer(streetLayerApp);
+      if (btn) {
+        btn.classList.remove('active');
+        btn.innerHTML = '🛰️ Satellite';
+      }
+    }
+  }
+
+  // Send Telemetry Ping to Backend
+  async function sendTelemetry(lat, lng, speed, offTrail) {
+    activeLat = lat;
+    activeLng = lng;
+    document.getElementById('gps-val').innerText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+    if (touristMarker) touristMarker.setLatLng([lat, lng]);
+
+    try {
+      const res = await fetch('/api/telemetry/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tourist_id: currentTokenId,
+          latitude: lat,
+          longitude: lng,
+          speed_kmh: speed,
+          off_trail_meters: offTrail,
+          is_night: false
+        })
+      });
+      const data = await res.json();
+      updateUIWithTelemetry(data.telemetry);
+    } catch (e) {
+      console.error('Telemetry error:', e);
+    }
+  }
+
+  function updateUIWithTelemetry(telemetry) {
+    const scoreVal = document.getElementById('score-val');
+    const circle = document.getElementById('gauge-circle');
+    const badge = document.getElementById('status-badge');
+    const pollBadge = document.getElementById('polling-badge');
+
+    scoreVal.innerText = telemetry.safety_score;
+    document.getElementById('hazard-dist-val').innerText = `${telemetry.hazard_dist_km} km (Sinhagad Cliff)`;
+
+    if (telemetry.zone_status === 'RED_HAZARD_BREACH') {
+      circle.style.borderColor = 'var(--danger)';
+      scoreVal.style.color = 'var(--danger)';
+      badge.style.background = '#7f1d1d';
+      badge.style.borderColor = 'var(--danger)';
+      badge.style.color = '#fca5a5';
+      badge.innerText = '⚠️ RED HAZARD BREACH!';
+      pollBadge.innerText = 'Adaptive: 10s (Danger)';
+      pollBadge.style.color = '#f87171';
+      if (touristMarker) touristMarker.setStyle({ color: '#ef4444', fillColor: '#b91c1c' });
+    } else if (telemetry.zone_status === 'YELLOW_CAUTION_BUFFER') {
+      circle.style.borderColor = 'var(--caution)';
+      scoreVal.style.color = 'var(--caution)';
+      badge.style.background = '#78350f';
+      badge.style.borderColor = 'var(--caution)';
+      badge.style.color = '#fde68a';
+      badge.innerText = 'Caution Buffer Zone';
+      pollBadge.innerText = 'Adaptive: 10s (Buffer)';
+      pollBadge.style.color = '#f59e0b';
+      if (touristMarker) touristMarker.setStyle({ color: '#f59e0b', fillColor: '#d97706' });
+    } else {
+      circle.style.borderColor = 'var(--safe)';
+      scoreVal.style.color = 'var(--safe)';
+      badge.style.background = '#064e3b';
+      badge.style.borderColor = 'var(--safe)';
+      badge.style.color = '#6ee7b7';
+      badge.innerText = 'Safe Trail Area';
+      pollBadge.innerText = 'Adaptive: 60s (Saved 65%)';
+      pollBadge.style.color = '#34d399';
+      if (touristMarker) touristMarker.setStyle({ color: '#10b981', fillColor: '#34d399' });
+    }
+  }
+
+  // Simulation controls
+  function simMove(mode) {
+    if (mode === 'SAFE') sendTelemetry(18.3620, 73.7500, 3.5, 5.0);
+    else if (mode === 'CAUTION') sendTelemetry(18.3662, 73.7530, 3.0, 40.0);
+    else if (mode === 'DANGER') sendTelemetry(18.3670, 73.7565, 1.5, 120.0);
+    else if (mode === 'RESTRICTED_BREACH') sendTelemetry(18.3685, 73.7570, 2.0, 15.0); // Inside 500M pinpointed restricted zone
+    switchTab('screen-dashboard');
+  }
+
+  // Dynamic Pinpointed Restricted Zones on Tourist Map
+  let customRestrictedLayersApp = {};
+  let gpsWatchId = null;
+
+  async function fetchRestrictedAreasApp() {
+    try {
+      const res = await fetch('/api/geofences/restricted-areas');
+      const data = await res.json();
+      const areas = data.restricted_areas || [];
+
+      const badge = document.getElementById('restricted-badge-app');
+      if (badge) badge.innerText = `${areas.length} Restricted Zones`;
+
+      // Remove existing layers
+      Object.keys(customRestrictedLayersApp).forEach(id => {
+        if (customRestrictedLayersApp[id]) miniMap.removeLayer(customRestrictedLayersApp[id]);
+      });
+      customRestrictedLayersApp = {};
+
+      areas.forEach(area => {
+        const radiusMeters = area.radius_meters || 500;
+        const radiusLabel = radiusMeters >= 1000 ? `${(radiusMeters/1000).toFixed(1)} KM` : `${radiusMeters} M`;
+
+        const circle = L.circle([area.lat, area.lng], {
+          radius: radiusMeters,
+          color: '#ef4444',
+          fillColor: '#b91c1c',
+          fillOpacity: 0.35,
+          weight: 2,
+          dashArray: '5, 5'
+        }).addTo(miniMap).bindPopup(`
+          <div style="font-size: 11px;">
+            <b style="color: #ef4444;">🛑 RESTRICTED AREA (${radiusLabel})</b><br>
+            <strong>${area.name}</strong><br>
+            <i>${area.reason || 'Containment Perimeter'}</i>
+          </div>
+        `);
+
+        customRestrictedLayersApp[area.id] = circle;
+      });
+    } catch (e) {
+      console.error('Error fetching restricted areas for tourist app:', e);
+    }
+  }
+
+  function focusRestrictedZones() {
+    const keys = Object.keys(customRestrictedLayersApp);
+    if (keys.length > 0) {
+      const group = L.featureGroup(Object.values(customRestrictedLayersApp));
+      miniMap.fitBounds(group.getBounds(), { padding: [20, 20] });
+    } else {
+      alert("No active custom restricted areas found.");
+    }
+  }
+
+  function toggleDeviceGpsTracking() {
+    const btn = document.getElementById('btn-device-gps');
+    if (gpsWatchId !== null) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+      btn.classList.remove('active');
+      btn.innerText = '🛰️ Live Satellite GPS';
+      alert('Satellite GPS tracking stopped.');
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      alert('Geolocation not supported by device browser.');
+      return;
+    }
+
+    btn.innerText = '🛰️ Connecting GPS...';
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        btn.classList.add('active');
+        btn.innerText = `🛰️ GPS Active (±${pos.coords.accuracy.toFixed(0)}m)`;
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const speed = pos.coords.speed ? (pos.coords.speed * 3.6) : 3.5;
+        sendTelemetry(lat, lng, speed, 10.0);
+        if (miniMap) miniMap.panTo([lat, lng]);
+      },
+      (err) => {
+        btn.classList.remove('active');
+        btn.innerText = '🛰️ Live Satellite GPS';
+        alert('GPS Access Error: ' + err.message);
+        gpsWatchId = null;
+      },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+  }
+
+  // Register on Polygon
+  async function registerTouristPass() {
+    const name = document.getElementById('reg-name').value;
+    const doc = document.getElementById('reg-doc').value;
+    const contact = document.getElementById('reg-contact').value;
+    const vitals = document.getElementById('reg-vitals').value;
+
+    try {
+      const res = await fetch('/api/tourist/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name,
+          doc_number: doc,
+          nationality: "Indian",
+          emergency_contact: contact,
+          medical_vitals: vitals,
+          duration_days: 7
+        })
+      });
+      const data = await res.json();
+      const rec = data.data;
+
+      currentTokenId = rec.token_id;
+      document.getElementById('pass-name').innerText = rec.tourist_name;
+      document.getElementById('pass-token').innerText = rec.token_id;
+      document.getElementById('pass-tx').innerText = `TX: ${rec.transaction_hash.substring(0, 18)}...`;
+      const qrPayload = `${rec.token_id}:${rec.kyc_hash}`;
+      const qrImg = document.getElementById('qr-pass-img');
+      if (qrImg) {
+        qrImg.src = `/api/qr?size=140&data=${encodeURIComponent(qrPayload)}`;
+      }
+      document.getElementById('active-pass-card').style.display = 'block';
+
+      // Immediately sync live GPS coordinates with the new Digital ID to the Police Console
+      await sendTelemetry(activeLat, activeLng, 3.5, 5.0);
+
+      alert(`✅ Success! Digital Tourist ID Minted on Polygon: ${rec.token_id}`);
+    } catch (e) {
+      alert("Registration error: " + e);
+    }
+  }
+
+  // SOS Countdown
+  let countdownTimer = null;
+  let countdownSeconds = 5;
+
+  function startSOSCountdown() {
+    countdownSeconds = 5;
+    document.getElementById('countdown-display').innerText = countdownSeconds;
+    document.getElementById('abort-overlay').style.display = 'flex';
+
+    countdownTimer = setInterval(() => {
+      countdownSeconds--;
+      document.getElementById('countdown-display').innerText = countdownSeconds;
+      if (countdownSeconds <= 0) {
+        clearInterval(countdownTimer);
+        document.getElementById('abort-overlay').style.display = 'none';
+        executeSOSDispatch();
+      }
+    }, 1000);
+  }
+
+  function abortSOS() {
+    clearInterval(countdownTimer);
+    document.getElementById('abort-overlay').style.display = 'none';
+    alert("🛡️ Emergency false alarm cancelled.");
+  }
+
+  async function executeSOSDispatch() {
+    try {
+      const res = await fetch('/api/emergency/sos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tourist_id: currentTokenId,
+          latitude: activeLat,
+          longitude: activeLng,
+          emergency_type: "MOBILE_APP_PANIC_BUTTON_SOS"
+        })
+      });
+      const data = await res.json();
+      alert(`🚨 SOS DISPATCHED!\nFirst Responders notified in < 3s via WebSockets.\nOfficial E-FIR: ${data.data.alert_id}`);
+    } catch (e) {
+      alert("SOS error: " + e);
+    }
+  }
+
+  // Accelerometer Shake Detection
+  let lastX = 0, lastY = 0, lastZ = 0;
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const delta = Math.abs(acc.x - lastX) + Math.abs(acc.y - lastY) + Math.abs(acc.z - lastZ);
+    if (delta > 25) { // Vigorous shake threshold
+      startSOSCountdown();
+    }
+    lastX = acc.x; lastY = acc.y; lastZ = acc.z;
+  });
+
+  window.addEventListener('load', () => {
+    initMiniMap();
+    fetchRestrictedAreasApp();
+    sendTelemetry(activeLat, activeLng, 3.5, 5.0);
+  });
+</script>
+</body>
+</html>
